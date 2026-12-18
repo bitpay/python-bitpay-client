@@ -1,6 +1,7 @@
 import logging
 
 from bitpay.logger.bitpay_logger import BitPayLogger
+from bitpay.logger.log_sanitizer import sanitize, sanitize_url
 
 
 class LoggingLogger(BitPayLogger):
@@ -14,9 +15,9 @@ class LoggingLogger(BitPayLogger):
             "Request method: "
             + method
             + " Endpoint: "
-            + endpoint
+            + str(sanitize_url(endpoint))
             + " Json: "
-            + str(json)
+            + str(sanitize(json))
         )
 
     def log_response(self, method: str, endpoint: str, json: dict) -> None:
@@ -24,9 +25,9 @@ class LoggingLogger(BitPayLogger):
             "Response method: "
             + method
             + " Endpoint: "
-            + endpoint
+            + str(sanitize_url(endpoint))
             + " Json: "
-            + str(json)
+            + str(sanitize(json))
         )
 
     def log_error(self, message: str) -> None:
