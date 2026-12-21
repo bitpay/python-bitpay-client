@@ -6,7 +6,8 @@ from bitpay.models.facade import Facade
 
 
 class TokenContainer:
-    __data: Dict[Facade, str] = {}
+    def __init__(self) -> None:
+        self.__data: Dict[Facade, str] = {}
 
     def get_access_token(self, facade: Facade) -> str:
         """
