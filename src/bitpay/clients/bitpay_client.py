@@ -7,6 +7,7 @@ import requests
 from requests import Response
 
 from bitpay.config import Config
+from bitpay.logger.log_sanitizer import sanitize
 from bitpay.logger.logger_provider import LoggerProvider
 from bitpay.utils.key_utils import sign, get_compressed_public_key_from_pem
 from urllib.parse import urlparse
@@ -61,7 +62,7 @@ class BitPayClient:
         """
         full_url = self.__base_url + uri
 
-        LoggerProvider.get_logger().log_request("POST", uri, form_data)
+        LoggerProvider.get_logger().log_request("POST", uri, sanitize(form_data))
 
         form_data = json.dumps(form_data, default=json_serialize)
         if signature_required:

@@ -3,6 +3,7 @@ from typing import Any
 from requests import Response
 
 from bitpay.exceptions.bitpay_exception_provider import BitPayExceptionProvider
+from bitpay.logger.log_sanitizer import sanitize, sanitize_url
 from bitpay.logger.logger_provider import LoggerProvider
 
 
@@ -21,7 +22,7 @@ class ResponseParser:
 
         request = response.request
         LoggerProvider.get_logger().log_response(
-            request.method, request.url, response_obj
+            request.method, sanitize_url(request.url), sanitize(response_obj)
         )
 
         if "status" in response_obj:
@@ -59,6 +60,12 @@ class ResponseParser:
 
                 final_message += result
             BitPayExceptionProvider.throw_api_exception_with_message(final_message)
+
+        status_code = getattr(response, "status_code", None)
+        if isinstance(status_code, int) and status_code >= 400:
+            BitPayExceptionProvider.throw_api_exception_with_message(
+                "HTTP request failed with status " + str(status_code)
+            )
 
         if "success" in response_obj:
             return response_obj["success"]
