@@ -65,13 +65,11 @@ class BitPayClient:
         LoggerProvider.get_logger().log_request("POST", uri, sanitize(form_data))
 
         form_data = json.dumps(form_data, default=json_serialize)
+        headers = self.__headers
         if signature_required:
-            self.__headers["x-signature"] = sign(full_url + form_data, self.__ec_key)
-            self.__headers["x-identity"] = get_compressed_public_key_from_pem(
-                self.__ec_key
-            )
+            headers = self.__get_signed_headers(full_url + form_data)
 
-        return requests.post(full_url, data=form_data, headers=self.__headers)
+        return requests.post(full_url, data=form_data, headers=headers)
 
     def get(
         self,
@@ -92,13 +90,11 @@ class BitPayClient:
         if parameters is not None:
             full_url = "%s?%s" % (full_url, urllib.parse.urlencode(parameters))
 
+        headers = self.__headers
         if signature_required:
-            self.__headers["x-signature"] = sign(full_url, self.__ec_key)
-            self.__headers["x-identity"] = get_compressed_public_key_from_pem(
-                self.__ec_key
-            )
+            headers = self.__get_signed_headers(full_url)
 
-        return requests.get(full_url, headers=self.__headers)
+        return requests.get(full_url, headers=headers)
 
     def delete(self, uri: str, parameters: Optional[dict] = None) -> Response:
         """
@@ -114,10 +110,7 @@ class BitPayClient:
         if parameters is not None:
             full_url = "%s?%s" % (full_url, urllib.parse.urlencode(parameters))
 
-        self.__headers["x-signature"] = sign(full_url, self.__ec_key)
-        self.__headers["x-identity"] = get_compressed_public_key_from_pem(self.__ec_key)
-
-        return requests.delete(full_url, headers=self.__headers)
+        return requests.delete(full_url, headers=self.__get_signed_headers(full_url))
 
     def update(self, uri: str, form_data: Any = {}) -> Response:
         """
@@ -131,10 +124,25 @@ class BitPayClient:
         full_url = self.__base_url + uri
         form_data = json.dumps(form_data, default=json_serialize)
 
-        self.__headers["x-signature"] = sign(full_url + form_data, self.__ec_key)
-        self.__headers["x-identity"] = get_compressed_public_key_from_pem(self.__ec_key)
+        return requests.put(
+            full_url,
+            data=form_data,
+            headers=self.__get_signed_headers(full_url + form_data),
+        )
 
-        return requests.put(full_url, data=form_data, headers=self.__headers)
+    def __get_signed_headers(self, message: str) -> Dict[str, str]:
+        """
+        Returns new headers for each request. The client can be shared between
+        threads, so a signature must not be stored on the instance.
+
+        :param message: full request URL concatenated with the request body
+        :return: default headers with the signature and identity
+        """
+        return {
+            **self.__headers,
+            "x-signature": sign(message, self.__ec_key),
+            "x-identity": get_compressed_public_key_from_pem(self.__ec_key),
+        }
 
 
 def json_serialize(obj) -> Any:  # type: ignore
